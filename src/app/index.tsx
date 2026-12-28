@@ -1,98 +1,229 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useState } from "react";
+import {
+  FlatList,
+  SafeAreaView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+const expenses = [
+  { id: "1", title: "Market", category: "Ərzaq", amount: 45 },
+  { id: "2", title: "Taksi", category: "Nəqliyyat", amount: 20 },
+  { id: "3", title: "Restoran", category: "Əyləncə", amount: 80 },
+  { id: "4", title: "Supermarket", category: "Ərzaq", amount: 65 },
+  { id: "5", title: "Avtobus", category: "Nəqliyyat", amount: 5 },
+  { id: "6", title: "Kino", category: "Əyləncə", amount: 30 },
+];
 
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
+const categories = ["Hamısı", "Ərzaq", "Nəqliyyat", "Əyləncə"];
+
+export default function Index() {
+  const [selectedCategory, setSelectedCategory] = useState("Hamısı");
+
+  const total = expenses.reduce((sum, item) => sum + item.amount, 0);
+
+  const filteredExpenses =
+    selectedCategory === "Hamısı"
+      ? expenses
+      : expenses.filter((item) => item.category === selectedCategory);
+
+  const categoryTotals = categories.slice(1).map((category) => ({
+    category,
+    total: expenses
+      .filter((item) => item.category === category)
+      .reduce((sum, item) => sum + item.amount, 0),
+  }));
+
+  const maxExpense = Math.max(...expenses.map((item) => item.amount));
+
   return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
-  );
-}
+    <SafeAreaView style={styles.container}>
+      <Text style={styles.header}>Xərc Dəftəri</Text>
 
-export default function HomeScreen() {
-  return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
+      <View style={styles.totalCard}>
+        <Text style={styles.totalTitle}>Ümumi xərclər</Text>
+        <Text style={styles.totalAmount}>{total} AZN</Text>
 
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
+        <Text style={styles.categoryTitle}>Kateqoriyalar üzrə:</Text>
 
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
-          />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
+        {categoryTotals.map((item) => (
+          <View style={styles.categoryRow} key={item.category}>
+            <Text style={styles.categoryText}>{item.category}</Text>
+            <Text style={styles.categoryAmount}>{item.total} AZN</Text>
+          </View>
+        ))}
+      </View>
 
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
+      <Text style={styles.listTitle}>Xərclərin siyahısı</Text>
+
+      <View style={styles.filterContainer}>
+        {categories.map((category) => (
+          <TouchableOpacity
+            key={category}
+            style={[
+              styles.filterButton,
+              selectedCategory === category && styles.activeButton,
+            ]}
+            onPress={() => setSelectedCategory(category)}
+          >
+            <Text
+              style={[
+                styles.filterText,
+                selectedCategory === category && styles.activeText,
+              ]}
+            >
+              {category}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+
+      {filteredExpenses.length === 0 ? (
+        <Text style={styles.emptyText}>Bu kateqoriyada xərc yoxdur</Text>
+      ) : (
+        <FlatList
+          data={filteredExpenses}
+          keyExtractor={(item) => item.id}
+          renderItem={({ item }) => (
+            <View
+              style={[
+                styles.expenseCard,
+                item.amount === maxExpense && styles.biggestExpense,
+              ]}
+            >
+              <View>
+                <Text style={styles.expenseTitle}>{item.title}</Text>
+                <Text style={styles.expenseCategory}>{item.category}</Text>
+                {item.amount === maxExpense && (
+                  <Text style={styles.biggestLabel}>Ən böyük xərc</Text>
+                )}
+              </View>
+
+              <Text style={styles.expenseAmount}>{item.amount} AZN</Text>
+            </View>
+          )}
+        />
+      )}
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
+    backgroundColor: "#F3F5F9",
+    padding: 20,
   },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
+  header: {
+    fontSize: 28,
+    fontWeight: "bold",
+    marginBottom: 20,
+    color: "#172554",
   },
-  heroSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
+  totalCard: {
+    backgroundColor: "#2563EB",
+    padding: 20,
+    borderRadius: 18,
+    marginBottom: 25,
   },
-  title: {
-    textAlign: 'center',
+  totalTitle: {
+    color: "#DBEAFE",
+    fontSize: 16,
   },
-  code: {
-    textTransform: 'uppercase',
+  totalAmount: {
+    color: "white",
+    fontSize: 32,
+    fontWeight: "bold",
+    marginVertical: 10,
   },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
+  categoryTitle: {
+    color: "white",
+    fontSize: 16,
+    fontWeight: "bold",
+    marginTop: 12,
+    marginBottom: 8,
+  },
+  categoryRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    paddingVertical: 5,
+  },
+  categoryText: {
+    color: "#DBEAFE",
+    fontSize: 14,
+  },
+  categoryAmount: {
+    color: "white",
+    fontWeight: "bold",
+  },
+  listTitle: {
+    fontSize: 20,
+    fontWeight: "bold",
+    color: "#172554",
+    marginBottom: 15,
+  },
+  filterContainer: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+    marginBottom: 20,
+  },
+  filterButton: {
+    paddingVertical: 10,
+    paddingHorizontal: 13,
+    borderRadius: 20,
+    backgroundColor: "white",
+  },
+  activeButton: {
+    backgroundColor: "#2563EB",
+  },
+  filterText: {
+    color: "#334155",
+    fontWeight: "600",
+  },
+  activeText: {
+    color: "white",
+  },
+  expenseCard: {
+    backgroundColor: "white",
+    padding: 17,
+    borderRadius: 14,
+    marginBottom: 12,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  biggestExpense: {
+    backgroundColor: "#FEE2E2",
+    borderWidth: 1,
+    borderColor: "#EF4444",
+  },
+  expenseTitle: {
+    fontSize: 16,
+    fontWeight: "bold",
+    color: "#1E293B",
+  },
+  expenseCategory: {
+    color: "#64748B",
+    marginTop: 5,
+  },
+  expenseAmount: {
+    fontSize: 16,
+    fontWeight: "bold",
+    color: "#2563EB",
+  },
+  biggestLabel: {
+    color: "#DC2626",
+    fontSize: 12,
+    fontWeight: "bold",
+    marginTop: 5,
+  },
+  emptyText: {
+    textAlign: "center",
+    color: "#64748B",
+    fontSize: 16,
+    marginTop: 30,
   },
 });
